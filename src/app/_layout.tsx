@@ -1,18 +1,44 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { config } from "@/core/configs/config";
+import { checkServerHealth } from "@/core/utils/check_server_health";
+import { UserProvider } from "@/features/user/use_user";
+import { useAppFonts } from "@/hooks/use_font";
+import { StartupProvider } from "@/hooks/use_start_up";
+import { ThemeProvider } from "@/hooks/use_theme";
+import { ClerkProvider } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
+import RootNavigator from "../navigation/root_navigator";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+const RootLayout = () => {
+  const { fontsLoaded } = useAppFonts();
+  if (!fontsLoaded) {
+    return null;
+  }
+  const logStatus = async () => {
+    if (await checkServerHealth()) {
+      console.log("server is running");
+    } else {
+      console.error("server is not running ");
+    }
+  };
+  if (config.env === "development") {
+    console.log("running in development");
+    logStatus();
+  }
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <ThemeProvider>
+      <ClerkProvider
+        publishableKey={config.clerk.publishableKey}
+        tokenCache={tokenCache}
+      >
+        <UserProvider>
+          <StartupProvider>
+            <RootNavigator />
+          </StartupProvider>
+        </UserProvider>
+      </ClerkProvider>
     </ThemeProvider>
   );
-}
+};
+
+export default RootLayout;
